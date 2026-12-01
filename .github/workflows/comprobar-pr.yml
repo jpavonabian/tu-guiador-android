@@ -1,0 +1,37 @@
+name: Comprobar PR
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  comprobar:
+    name: Compilar, tests y lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # El mismo entorno fijado que se usa para las releases.
+      - name: Construir el entorno de compilación
+        run: docker build -t tu-guiador-build .
+
+      # Dependabot no actualiza gradle/verification-metadata.xml, así que en sus PR la verificación
+      # solo informa (lenient) para que se vea si la actualización rompe algo. En el resto es estricta.
+      # assembleDebugAndroidTest solo compila los tests instrumentados: no los ejecuta.
+      - name: Compilar, testear y pasar lint
+        env:
+          VERIFICACION: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && 'lenient' || 'strict' }}
+        run: |
+          set -o pipefail
+          docker run --rm -v "$PWD":/build -w /build -e GRADLE_USER_HOME=/tmp/gradle-home tu-guiador-build \
+            bash ./gradlew --no-daemon --console=plain --dependency-verification "$VERIFICACION" \
+            assembleDebug assembleRelease assembleDebugAndroidTest testDebugUnitTest lint \
+            2>&1 | tee "$RUNNER_TEMP/gradle.log"
+          if grep -q "Dependency verification failed" "$RUNNER_TEMP/gradle.log"; then
+            echo "::warning::Faltan checksums en gradle/verification-metadata.xml. Ejecuta scripts/regenerar-verificacion.sh antes de la próxima release."
+          fi
