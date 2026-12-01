@@ -113,8 +113,8 @@ Sin Hilt/Koin, Room/DataStore, Retrofit, Coil, Firebase, analítica ni anuncios.
 ## Estado
 
 - Fases 0 a 4: hechas. `assembleDebug testDebugUnitTest lint` pasa (23 tests unitarios); lint solo avisa de que hay versiones nuevas de dependencias. La compatibilidad de compartir recorridos entre iOS y Android está comprobada con la app real.
-- Fase 5: escritos los tests de semántica (`AccesibilidadTest`, 10 tests). Hecha la auditoría manual con TalkBack real. Falta ejecutarlos en un dispositivo (`connectedDebugAndroidTest`) y pasar el Accessibility Scanner. Se está probando con un APK de depuración entre unos testers.
-- Fase 6: ver abajo. Hecho: licencia, icono, metadatos de F-Droid, repo público, versión 1.1 con etiqueta `v1.1`. Falta: comprobar la compilación como F-Droid y la ficha en `fdroiddata`.
+- Fase 5: escritos los tests de semántica (`AccesibilidadTest`, 10 tests). Hecha la auditoría manual con TalkBack real. Ejecutados en un emulador con API 37: pasan 7 y fallan 3. Dos fallan porque miden el alto visual de los botones (40 dp) y no el área que ve accesibilidad (48 dp en la app), y el de Atrás con cambios falla aunque en la app el diálogo aparece. Falta corregir esos tests y pasar el Accessibility Scanner. Se está probando con un APK de depuración entre unos testers.
+- Fase 6: ver abajo. Hecho: licencia, icono, metadatos y capturas de F-Droid, repo público, versión 1.1 con etiqueta `v1.1`, compilación comprobada en local con las herramientas de F-Droid. Falta: publicar la 1.2 y el merge request en `fdroiddata`.
 - Compilación: AGP 9.5.3, Kotlin 2.4.21, Gradle 9.9.3, `compileSdk` 37.2, `targetSdk` 37, `minSdk` 29. Con `targetSdk` 37 hay que repetir las pruebas manuales en el móvil.
 - Decisiones abiertas:
   - Como en iOS, un fallo al guardar no se notifica al usuario. Pendiente de una fase de corrección de errores.
@@ -161,15 +161,15 @@ Sin Hilt/Koin, Room/DataStore, Retrofit, Coil, Firebase, analítica ni anuncios.
 - Probar con fuente al 200 %, tamaño de pantalla pequeño, modo oscuro, orientación horizontal y Cambio de acceso con teclado/switch.
 
 ### Fase 6: publicación (F-Droid)
-F-Droid compila el código fuente público y firma el APK con su propia clave.
+Compilación reproducible con firma propia: F-Droid compila el código fuente público, compara su APK con el firmado que se publica en la release de GitHub y, si coincide, distribuye el nuestro.
 - Hecho: licencia GPL-3.0-or-later (`LICENSE` y cabecera SPDX en cada `.kt`); icono adaptativo propio, no derivado del PNG de iOS (ver `icono/icono.md`).
-- Hecho: metadatos fastlane en `fastlane/metadata/android/es-ES` y `en-US`: título, descripción corta (80 caracteres como máximo), descripción larga, novedades (`changelogs/1.txt`, que se enlaza con el `versionCode`) e `images/icon.png` de 512 px sin transparencia. Opcional, sin hacer: capturas en `images/phoneScreenshots/`.
+- Hecho: metadatos fastlane en `fastlane/metadata/android/es-ES` y `en-US`: título, descripción corta (80 caracteres como máximo), descripción larga, novedades (`changelogs/1.txt`, que se enlaza con el `versionCode`) e `images/icon.png` de 512 px sin transparencia. Capturas en `images/phoneScreenshots/`, generadas en un emulador con `scripts/capturas.sh` a partir de recorridos inventados (`CapturasTest`).
 - Hecho: repositorio **público** en GitHub (`github.com/jpavonabian/tu-guiador-android`, remoto `origin`) y copia en GitLab (`gitlab.com/jpavonabian/tu-guiador-android`, remoto `upstream`).
 - Hecho: versión 1.1 (`versionCode` 2) y etiqueta git `v1.1` subida a ambos remotos; es lo que compila F-Droid. En cada versión nueva: subir `versionCode`/`versionName` (`scripts/subir-version.sh`), añadir `changelogs/<versionCode>.txt` en es-ES y en-US, y crear la etiqueta `vX.Y`.
 - Hecho: `dependenciesInfo` y `vcsInfo` desactivados en el APK de release, `gradle/verification-metadata.xml` y scripts de compilación reproducible (`scripts/`).
-- Falta: comprobar que F-Droid compila igual desde el código fuente (`fdroid lint` y `fdroid build` en local, o el pipeline del merge request), sobre todo sin red y con `keepDebugSymbols`.
-- Falta: ficha de la app en el repositorio `fdroiddata` de F-Droid (merge request con `metadata/es.jesuspavonabian.tuguiador.yml`).
-- Firma propia solo para los APK que se repartan a mano (el keystore **nunca** al repo). Cambiar de firma obliga a desinstalar, así que se exportan los datos antes.
+- Hecho: `fdroid lint` y `fdroid build` en local (imagen `fdroidserver:buildserver`) dan un APK idéntico al del `Dockerfile`. La ficha tiene que estar commiteada en `fdroiddata`: sin commit, la compilación falla al quedar vacío `SOURCE_DATE_EPOCH`.
+- Falta: ficha de la app en el repositorio `fdroiddata` de F-Droid (merge request con `metadata/es.jesuspavonabian.tuguiador.yml`), con `Binaries` apuntando al APK de la release de GitHub y `AllowedAPKSigningKeys` con la huella SHA-256 del certificado.
+- La misma firma propia vale para F-Droid y para los APK que se repartan a mano (el keystore **nunca** al repo; sin él no se pueden publicar actualizaciones, así que hay que tener copia). Cambiar de firma obliga a desinstalar, así que se exportan los datos antes.
 - Pruebas internas cerradas con usuarios ciegos antes de producción.
 
 ## Accesibilidad con TalkBack: requisitos
