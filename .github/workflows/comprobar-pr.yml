@@ -28,10 +28,34 @@ jobs:
           VERIFICACION: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && 'lenient' || 'strict' }}
         run: |
           set -o pipefail
-          docker run --rm -v "$PWD":/build -w /build -e GRADLE_USER_HOME=/tmp/gradle-home tu-guiador-build \
-            bash ./gradlew --no-daemon --console=plain --dependency-verification "$VERIFICACION" \
-            assembleDebug assembleRelease assembleDebugAndroidTest testDebugUnitTest lint \
-            2>&1 | tee "$RUNNER_TEMP/gradle.log"
-          if grep -q "Dependency verification failed" "$RUNNER_TEMP/gradle.log"; then
+          log="$RUNNER_TEMP/gradle.log"
+          mkdir -p "$RUNNER_TEMP/gradle-home"
+          # A veces falla la descarga desde los repositorios (por ejemplo, Maven Central rechaza
+          # peticiones) y Gradle lo muestra como un plugin que no existe. Solo en esos casos se
+          # reintenta; un fallo de compilación, tests o lint sale en rojo a la primera.
+          error_de_descarga="was not found in any of the following sources|status code:? (429|5[0-9][0-9])|Could not (GET|HEAD) "
+          for intento in 1 2 3; do
+            if docker run --rm -v "$PWD":/build -w /build \
+              -v "$RUNNER_TEMP/gradle-home":/tmp/gradle-home -e GRADLE_USER_HOME=/tmp/gradle-home tu-guiador-build \
+              bash ./gradlew --no-daemon --console=plain --dependency-verification "$VERIFICACION" \
+              assembleDebug assembleRelease assembleDebugAndroidTest testDebugUnitTest lint \
+              2>&1 | tee "$log"; then
+              break
+            fi
+            grep -q -E "$error_de_descarga" "$log" || exit 1
+            # Diagnóstico: qué responde ahora cada repositorio por el plugin que no se pudo resolver.
+            artefacto=$(sed -n "s/.*could not resolve plugin artifact '\([^']*\)'.*/\1/p" "$log" | head -n 1)
+            if [ -n "$artefacto" ]; then
+              IFS=: read -r grupo nombre version <<< "$artefacto"
+              ruta="${grupo//.//}/$nombre/$version/$nombre-$version.pom"
+              for repositorio in https://dl.google.com/android/maven2 https://repo.maven.apache.org/maven2 https://plugins.gradle.org/m2; do
+                curl -s -L -o /dev/null -w "HTTP %{http_code} $repositorio/$ruta\n" "$repositorio/$ruta" || true
+              done
+            fi
+            [ "$intento" -lt 3 ] || exit 1
+            echo "::warning::Fallo de descarga en el intento $intento. Se reintenta."
+            sleep $((intento * 60))
+          done
+          if grep -q "Dependency verification failed" "$log"; then
             echo "::warning::Faltan checksums en gradle/verification-metadata.xml. Ejecuta scripts/regenerar-verificacion.sh antes de la próxima release."
           fi
