@@ -2,6 +2,9 @@ name: Comprobar PR
 
 on:
   pull_request:
+  # En main alimenta la insignia del README.
+  push:
+    branches: [main]
 
 permissions:
   contents: read
