@@ -41,7 +41,7 @@ La prueba de accesibilidad es manual. Activa TalkBack (Ajustes > Accesibilidad >
 
 El APK de release se puede reproducir byte a byte a partir del código fuente. La firma se hace aparte, fuera del repo, y no entra en la comprobación.
 
-El entorno está fijado en el `Dockerfile`: imagen `eclipse-temurin` 21.0.9+10 por digest, herramientas de línea de comandos del SDK 23.0 con hash, `platforms;android-37.0` y `build-tools;36.0.0`. Gradle 9.8.0 se descarga con `distributionSha256Sum` y las dependencias se verifican con `gradle/verification-metadata.xml`. El APK no lleva el bloque de dependencias ni la información de control de versiones.
+El entorno está fijado en el `Dockerfile`: imagen `eclipse-temurin` 21.0.9+10 por digest, herramientas de línea de comandos del SDK 23.0 con hash, `platforms;android-37.0` y `build-tools;36.0.0`. Gradle 9.9.3 se descarga con `distributionSha256Sum` y las dependencias se verifican con `gradle/verification-metadata.xml`. El APK no lleva el bloque de dependencias ni la información de control de versiones.
 
 Necesitas Linux o WSL con Docker. Para `verificar-firmado.sh` hace falta además `apksigcopier` en tu máquina (`pip install apksigcopier`), y `diffoscope` si quieres el informe cuando haya diferencias (en Debian y Ubuntu: `sudo apt install diffoscope`).
 

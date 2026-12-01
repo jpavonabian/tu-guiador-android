@@ -112,15 +112,13 @@ Sin Hilt/Koin, Room/DataStore, Retrofit, Coil, Firebase, analítica ni anuncios.
 
 ## Estado
 
-- Fases 0 a 4: hechas. `assembleDebug testDebugUnitTest lint` pasa sin avisos (23 tests unitarios). La compatibilidad de compartir recorridos entre iOS y Android está comprobada con la app real.
+- Fases 0 a 4: hechas. `assembleDebug testDebugUnitTest lint` pasa (23 tests unitarios); lint solo avisa de que hay versiones nuevas de dependencias. La compatibilidad de compartir recorridos entre iOS y Android está comprobada con la app real.
 - Fase 5: escritos los tests de semántica (`AccesibilidadTest`, 10 tests). Falta ejecutarlos en un dispositivo (`connectedDebugAndroidTest`) y hacer la auditoría manual con TalkBack real y el Accessibility Scanner. Se está probando con un APK de depuración entre unos testers.
 - Fase 6: ver abajo. Hecho: licencia, icono, metadatos de F-Droid, repo público, versión 1.1 con etiqueta `v1.1`. Falta: comprobar la compilación como F-Droid y la ficha en `fdroiddata`.
-- Compilación: AGP 9.4.1, Kotlin 2.4.20, Gradle 9.8.0, `compileSdk` y `targetSdk` 37, `minSdk` 29. Con `targetSdk` 37 hay que repetir las pruebas manuales en el móvil.
+- Compilación: AGP 9.5.3, Kotlin 2.4.21, Gradle 9.9.3, `compileSdk` y `targetSdk` 37, `minSdk` 29. Con `targetSdk` 37 hay que repetir las pruebas manuales en el móvil.
 - Decisiones abiertas:
   - Como en iOS, un fallo al guardar no se notifica al usuario. Pendiente de una fase de corrección de errores.
   - `versionName`: hoy `1.1` / `versionCode` 2.
-  - Aviso de Gradle `Configuration.setVisible` (de un plugin, no del proyecto): se resuelve al actualizar el plugin.
-
 ## Fases
 
 ### Fase 0: esqueleto
