@@ -1,5 +1,11 @@
 # Tu guiador (Android)
 
+![Build](https://github.com/jpavonabian/tu-guiador-android/actions/workflows/comprobar-pr.yml/badge.svg?branch=main&event=push)
+![Release](https://img.shields.io/github/v/release/jpavonabian/tu-guiador-android)
+![License](https://img.shields.io/github/license/jpavonabian/tu-guiador-android)
+![Downloads](https://img.shields.io/github/downloads/jpavonabian/tu-guiador-android/total)
+![Top language](https://img.shields.io/github/languages/top/jpavonabian/tu-guiador-android)
+
 App Android nativa (Kotlin + Jetpack Compose) para guardar recorridos, pensada para personas ciegas que usan TalkBack. Es la migración de la app de iOS. El plan está en `plan.md`.
 
 ## Requisitos
