@@ -6,7 +6,11 @@ plugins {
 
 android {
     namespace = "es.jesuspavonabian.tuguiador"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     buildToolsVersion = "36.0.0"
 
     // Build reproducible: sin bloque de dependencias ni información de control de versiones en el APK.

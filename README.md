@@ -10,7 +10,7 @@ App Android nativa (Kotlin + Jetpack Compose) para guardar recorridos, pensada p
 ## Primera vez
 
 1. Abre el proyecto: Android Studio > Open > carpeta del repo. Espera a que termine el "Gradle sync".
-2. Si pide instalar `Android SDK Platform 37` u otros componentes, acepta. El SDK suele quedar en `%LOCALAPPDATA%\Android\Sdk`.
+2. Si pide instalar `Android SDK Platform 37.2` u otros componentes, acepta. El SDK suele quedar en `%LOCALAPPDATA%\Android\Sdk`.
 3. El wrapper de Gradle (`gradlew.bat` y `gradle\wrapper\`) ya está en el repo. Si falta, instala Gradle una vez con `winget install Gradle.Gradle` y ejecuta `gradle wrapper` en la raíz. Después ya no hace falta tenerlo instalado. `JAVA_HOME` debe apuntar al `jbr` de Android Studio, como hacen los `.bat`.
 4. En el móvil: Ajustes > Acerca del teléfono > pulsa 7 veces "Número de compilación". Luego Ajustes > Sistema > Opciones de desarrollador > activa Depuración USB. Conecta el cable, acepta la huella RSA y elige "Transferencia de archivos" si lo pregunta.
 
@@ -41,7 +41,7 @@ La prueba de accesibilidad es manual. Activa TalkBack (Ajustes > Accesibilidad >
 
 El APK de release se puede reproducir byte a byte a partir del código fuente. La firma se hace aparte, fuera del repo, y no entra en la comprobación.
 
-El entorno está fijado en el `Dockerfile`: imagen `eclipse-temurin` 21.0.9+10 por digest, herramientas de línea de comandos del SDK 23.0 con hash, `platforms;android-37.0` y `build-tools;36.0.0`. Gradle 9.9.3 se descarga con `distributionSha256Sum` y las dependencias se verifican con `gradle/verification-metadata.xml`. El APK no lleva el bloque de dependencias ni la información de control de versiones.
+El entorno está fijado en el `Dockerfile`: imagen `eclipse-temurin` 21.0.9+10 por digest, herramientas de línea de comandos del SDK 23.0 con hash, `platforms;android-37.2` y `build-tools;36.0.0`. Gradle 9.9.3 se descarga con `distributionSha256Sum` y las dependencias se verifican con `gradle/verification-metadata.xml`. El APK no lleva el bloque de dependencias ni la información de control de versiones.
 
 Necesitas Linux o WSL con Docker. Para `verificar-firmado.sh` hace falta además `apksigcopier` en tu máquina (`pip install apksigcopier`), y `diffoscope` si quieres el informe cuando haya diferencias (en Debian y Ubuntu: `sudo apt install diffoscope`).
 
