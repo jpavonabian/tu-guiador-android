@@ -73,7 +73,7 @@ La clave de firma nunca entra en el repo ni en la imagen. `build.gradle.kts` no 
 1. Sube `versionCode` y `versionName` en `app/build.gradle.kts` y añade `fastlane/metadata/android/{es-ES,en-US}/changelogs/<versionCode>.txt`. Haz commit.
 2. Crea el tag solo en local, sin subirlo todavía: `git tag -a v1.1 -m "v1.1"`. Mientras no esté publicado puedes borrarlo y recrearlo (`git tag -d v1.1`) si hay que corregir algo. Los scripts leen el tag de tu repositorio local.
 3. Comprueba que el build es reproducible con `scripts/verificar-reproducible.sh v1.1`. Si los APK difieren, no sigas.
-4. Crea la clave, solo la primera vez: `scripts/crear-clave.sh ~/claves/tuguiador.jks`. Es RSA 4096 con validez de 10000 días, y tiene que quedar fuera del repo. Haz copia de seguridad: sin ella no podrás actualizar la app ya instalada, ni en el móvil ni en F-Droid. Si F-Droid firma con su propia clave, esta solo vale para tus APK.
+4. Crea la clave, solo la primera vez: `scripts/crear-clave.sh ~/claves/tuguiador.jks`. Es RSA 4096 con validez de 10000 días, y tiene que quedar fuera del repo. Haz copia de seguridad: sin ella no podrás actualizar la app ya instalada, ni en el móvil ni en F-Droid. F-Droid distribuye el APK firmado con esta clave (compilación reproducible).
 5. Compila el APK sin firmar y fírmalo, en dos comandos seguidos:
    `scripts/compilar.sh v1.1`
    `scripts/firmar.sh ~/claves/tuguiador.jks tuguiador`
