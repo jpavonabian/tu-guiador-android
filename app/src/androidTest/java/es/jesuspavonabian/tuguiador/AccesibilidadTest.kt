@@ -4,23 +4,28 @@
 package es.jesuspavonabian.tuguiador
 
 import android.content.Context
+import android.os.Build
+import android.view.WindowInsets
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
@@ -62,6 +67,71 @@ class AccesibilidadTest {
         carpeta.deleteRecursively()
     }
 
+    // Material 3 dibuja los botones a 40 dp y amplía hasta 48 dp el área táctil, que es la que
+    // reciben el dedo y TalkBack: se mide esa y no el alto dibujado.
+    private fun SemanticsNodeInteraction.assertAreaTactilDeAlMenos48dp(): SemanticsNodeInteraction {
+        val nodo = fetchSemanticsNode()
+        // Medio dp de margen por el redondeo a píxeles.
+        val minimo = with(nodo.layoutInfo.density) { 47.5.dp.toPx() }
+        val area = nodo.touchBoundsInRoot
+        assertTrue(
+            "Área táctil de ${area.width} x ${area.height} px, mínimo $minimo",
+            area.width >= minimo && area.height >= minimo,
+        )
+        return this
+    }
+
+    private fun botonEliminarPaso(numero: Int) =
+        regla.onNodeWithContentDescription(contexto.getString(R.string.eliminar_paso, numero))
+
+    // Activa un botón del formulario como lo hace TalkBack al tocar dos veces: por su acción, sin
+    // depender de dónde lo haya dejado la animación del teclado.
+    private fun SemanticsNodeInteraction.activar() = performSemanticsAction(SemanticsActions.OnClick)
+
+    // Compose está en reposo mientras el teclado todavía se abre o se cierra, y esa animación
+    // mueve la vista. Se espera a que su altura deje de cambiar (como mucho 5 s).
+    private fun esperarQueElTecladoSeAsiente() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        val vista = regla.activity.window.decorView
+        var anterior = -1
+        var igualesSeguidas = 0
+        val limite = System.currentTimeMillis() + 5_000
+        while (igualesSeguidas < 3 && System.currentTimeMillis() < limite) {
+            val actual = vista.rootWindowInsets?.getInsets(WindowInsets.Type.ime())?.bottom ?: 0
+            igualesSeguidas = if (actual == anterior) igualesSeguidas + 1 else 0
+            anterior = actual
+            Thread.sleep(150)
+        }
+        regla.waitForIdle()
+    }
+
+    private fun pulsarAnadirPaso() {
+        regla.onNodeWithText(texto(R.string.anadir_paso)).activar()
+        esperarQueElTecladoSeAsiente()
+    }
+
+    // La animación del teclado sigue después de que Compose esté en reposo y puede volver a mover
+    // la vista: se vuelve a desplazar hasta que el botón se vea. Falla si pasan 5 s sin que se vea.
+    private fun SemanticsNodeInteraction.assertVisibleTrasDesplazar(): SemanticsNodeInteraction {
+        regla.waitUntil(timeoutMillis = 5_000) {
+            runCatching { performScrollTo().isDisplayed() }.getOrDefault(false)
+        }
+        return this
+    }
+
+    // Una pantalla o un diálogo pueden tardar un instante en dibujarse.
+    private fun assertAparece(elemento: SemanticsNodeInteraction) {
+        regla.waitUntil(timeoutMillis = 5_000) { elemento.isDisplayed() }
+    }
+
+    // Tras una acción, lo que debe desaparecer (un diálogo, un botón) tarda un instante en hacerlo.
+    private fun assertDesaparece(elemento: SemanticsNodeInteraction) {
+        regla.waitUntil(timeoutMillis = 5_000) {
+            runCatching { elemento.assertDoesNotExist() }.isSuccess
+        }
+        elemento.assertDoesNotExist()
+    }
+
     private fun mostrarLista() = regla.setContent {
         TemaTuGuiador {
             ListaRecorridos(controlador = controlador, onAbrir = {}, onAnadir = {}, onEditar = {})
@@ -90,9 +160,13 @@ class AccesibilidadTest {
     @Test
     fun lista_losBotonesTienenAlMenos48dp() {
         mostrarLista()
-        listOf(R.string.anadir_un_recorrido, R.string.importar_desde_portapapeles).forEach {
-            regla.onNodeWithText(texto(it)).assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+        val areas = listOf(R.string.anadir_un_recorrido, R.string.importar_desde_portapapeles).map {
+            val boton = regla.onNodeWithText(texto(it))
+            assertAparece(boton)
+            boton.assertAreaTactilDeAlMenos48dp().fetchSemanticsNode().touchBoundsInRoot
         }
+        // El área ampliada de un botón no debe invadir la del siguiente.
+        assertFalse("Las áreas táctiles se solapan: $areas", areas[0].overlaps(areas[1]))
         regla.onNodeWithText("Ruta A").assertHeightIsAtLeast(48.dp)
     }
 
@@ -104,6 +178,8 @@ class AccesibilidadTest {
             val nodo = regla.onNodeWithText("Ruta A").fetchSemanticsNode()
             nodo.config[SemanticsActions.CustomActions].first { it.label == etiqueta }.action()
         }
+        // La acción se ejecuta en el hilo de la interfaz: se espera a que el diálogo se dibuje.
+        regla.waitForIdle()
         regla.onNodeWithText(texto(R.string.confirmar_eliminar_recorrido)).assertIsDisplayed()
         regla.onNode(hasText(etiqueta) and hasClickAction()).performClick()
         regla.onNodeWithText("Ruta A").assertDoesNotExist()
@@ -119,17 +195,17 @@ class AccesibilidadTest {
         regla.onNodeWithText("Descripción A").assertIsDisplayed()
         regla.onNodeWithText("Primer paso").assertIsDisplayed()
         regla.onNodeWithText("Segundo paso").assertIsDisplayed()
-        regla.onNodeWithText(texto(R.string.atras)).assertHeightIsAtLeast(48.dp)
-        regla.onNodeWithText(texto(R.string.compartir)).assertHeightIsAtLeast(48.dp)
+        regla.onNodeWithText(texto(R.string.atras)).assertAreaTactilDeAlMenos48dp()
+        regla.onNodeWithText(texto(R.string.compartir)).assertAreaTactilDeAlMenos48dp()
     }
 
     @Test
     fun formulario_cadaPasoTieneBotonEliminarConNombreUnico() {
         regla.setContent { TemaTuGuiador { NuevoRecorrido(controlador = controlador, onCerrar = {}) } }
-        regla.onNodeWithText(texto(R.string.anadir_paso)).performClick()
-        regla.onNodeWithText(texto(R.string.anadir_paso)).performClick()
-        regla.onNodeWithContentDescription(contexto.getString(R.string.eliminar_paso, 1)).assertIsDisplayed()
-        regla.onNodeWithContentDescription(contexto.getString(R.string.eliminar_paso, 2)).assertIsDisplayed()
+        pulsarAnadirPaso()
+        pulsarAnadirPaso()
+        botonEliminarPaso(1).assertVisibleTrasDesplazar()
+        botonEliminarPaso(2).assertVisibleTrasDesplazar()
         // Nombre, descripción y dos pasos.
         regla.onAllNodes(hasSetTextAction()).assertCountEquals(4)
     }
@@ -137,10 +213,11 @@ class AccesibilidadTest {
     @Test
     fun formulario_quitarUnPasoReindexaLosNombres() {
         regla.setContent { TemaTuGuiador { NuevoRecorrido(controlador = controlador, onCerrar = {}) } }
-        repeat(3) { regla.onNodeWithText(texto(R.string.anadir_paso)).performClick() }
-        regla.onNodeWithContentDescription(contexto.getString(R.string.eliminar_paso, 2)).performClick()
-        regla.onNodeWithContentDescription(contexto.getString(R.string.eliminar_paso, 2)).assertIsDisplayed()
-        regla.onNodeWithContentDescription(contexto.getString(R.string.eliminar_paso, 3)).assertDoesNotExist()
+        repeat(3) { pulsarAnadirPaso() }
+        botonEliminarPaso(2).activar()
+        assertDesaparece(botonEliminarPaso(3))
+        esperarQueElTecladoSeAsiente()
+        botonEliminarPaso(2).assertVisibleTrasDesplazar()
         regla.onAllNodes(hasSetTextAction()).assertCountEquals(4)
     }
 
@@ -158,18 +235,22 @@ class AccesibilidadTest {
         var cerrado = false
         regla.setContent { TemaTuGuiador { NuevoRecorrido(controlador = controlador, onCerrar = { cerrado = true }) } }
         regla.onAllNodes(hasSetTextAction())[0].performTextInput("Algo")
+        // Atrás tiene que llegar cuando la pantalla ya ha recogido el texto.
+        regla.waitForIdle()
         regla.runOnUiThread { regla.activity.onBackPressedDispatcher.onBackPressed() }
         regla.waitForIdle()
-        regla.onNodeWithText(texto(R.string.descartar_titulo)).assertIsDisplayed()
+        assertAparece(regla.onNodeWithText(texto(R.string.descartar_titulo)))
         assertFalse(cerrado)
 
-        regla.onNodeWithText(texto(R.string.seguir_editando)).performClick()
-        regla.onNodeWithText(texto(R.string.descartar_titulo)).assertDoesNotExist()
+        regla.onNodeWithText(texto(R.string.seguir_editando)).activar()
+        assertDesaparece(regla.onNodeWithText(texto(R.string.descartar_titulo)))
         assertFalse(cerrado)
 
         regla.runOnUiThread { regla.activity.onBackPressedDispatcher.onBackPressed() }
         regla.waitForIdle()
-        regla.onNodeWithText(texto(R.string.descartar)).performClick()
+        assertAparece(regla.onNodeWithText(texto(R.string.descartar_titulo)))
+        regla.onNodeWithText(texto(R.string.descartar)).activar()
+        regla.waitForIdle()
         assertTrue(cerrado)
     }
 
@@ -177,7 +258,8 @@ class AccesibilidadTest {
     fun formulario_guardarAñadeElRecorridoTalCualComoEnIos() {
         regla.setContent { TemaTuGuiador { NuevoRecorrido(controlador = controlador, onCerrar = {}) } }
         regla.onAllNodes(hasSetTextAction())[0].performTextInput("Nueva")
-        regla.onNodeWithText(texto(R.string.anadir_recorrido)).performClick()
+        regla.waitForIdle()
+        regla.onNodeWithText(texto(R.string.anadir_recorrido)).activar()
         regla.waitForIdle()
         assertEquals(listOf("Ruta A", "Ruta B", "Nueva"), controlador.recorridos.value.map { it.nombre })
     }
