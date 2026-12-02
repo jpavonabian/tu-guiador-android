@@ -25,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
@@ -83,6 +84,10 @@ class AccesibilidadTest {
     private fun botonEliminarPaso(numero: Int) =
         regla.onNodeWithContentDescription(contexto.getString(R.string.eliminar_paso, numero))
 
+    // Activa un botón del formulario como lo hace TalkBack al tocar dos veces: por su acción, sin
+    // depender de dónde lo haya dejado la animación del teclado.
+    private fun SemanticsNodeInteraction.activar() = performSemanticsAction(SemanticsActions.OnClick)
+
     // Compose está en reposo mientras el teclado todavía se abre o se cierra, y esa animación
     // mueve la vista. Se espera a que su altura deje de cambiar (como mucho 5 s).
     private fun esperarQueElTecladoSeAsiente() {
@@ -100,9 +105,8 @@ class AccesibilidadTest {
         regla.waitForIdle()
     }
 
-    // Con el teclado abierto un botón puede quedar fuera de la vista: se desplaza hasta él.
     private fun pulsarAnadirPaso() {
-        regla.onNodeWithText(texto(R.string.anadir_paso)).performScrollTo().performClick()
+        regla.onNodeWithText(texto(R.string.anadir_paso)).activar()
         esperarQueElTecladoSeAsiente()
     }
 
@@ -115,7 +119,7 @@ class AccesibilidadTest {
         return this
     }
 
-    // Un diálogo puede tardar un instante en verse: sale mientras el teclado todavía se cierra.
+    // Una pantalla o un diálogo pueden tardar un instante en dibujarse.
     private fun assertAparece(elemento: SemanticsNodeInteraction) {
         regla.waitUntil(timeoutMillis = 5_000) { elemento.isDisplayed() }
     }
@@ -157,8 +161,9 @@ class AccesibilidadTest {
     fun lista_losBotonesTienenAlMenos48dp() {
         mostrarLista()
         val areas = listOf(R.string.anadir_un_recorrido, R.string.importar_desde_portapapeles).map {
-            regla.onNodeWithText(texto(it)).assertAreaTactilDeAlMenos48dp()
-                .fetchSemanticsNode().touchBoundsInRoot
+            val boton = regla.onNodeWithText(texto(it))
+            assertAparece(boton)
+            boton.assertAreaTactilDeAlMenos48dp().fetchSemanticsNode().touchBoundsInRoot
         }
         // El área ampliada de un botón no debe invadir la del siguiente.
         assertFalse("Las áreas táctiles se solapan: $areas", areas[0].overlaps(areas[1]))
@@ -209,9 +214,10 @@ class AccesibilidadTest {
     fun formulario_quitarUnPasoReindexaLosNombres() {
         regla.setContent { TemaTuGuiador { NuevoRecorrido(controlador = controlador, onCerrar = {}) } }
         repeat(3) { pulsarAnadirPaso() }
-        botonEliminarPaso(2).assertVisibleTrasDesplazar().performClick()
-        botonEliminarPaso(2).assertVisibleTrasDesplazar()
+        botonEliminarPaso(2).activar()
         assertDesaparece(botonEliminarPaso(3))
+        esperarQueElTecladoSeAsiente()
+        botonEliminarPaso(2).assertVisibleTrasDesplazar()
         regla.onAllNodes(hasSetTextAction()).assertCountEquals(4)
     }
 
@@ -236,16 +242,15 @@ class AccesibilidadTest {
         assertAparece(regla.onNodeWithText(texto(R.string.descartar_titulo)))
         assertFalse(cerrado)
 
-        // Al salir el diálogo el teclado se cierra y lo recoloca: se pulsa cuando ya está quieto.
-        esperarQueElTecladoSeAsiente()
-        regla.onNodeWithText(texto(R.string.seguir_editando)).performClick()
+        regla.onNodeWithText(texto(R.string.seguir_editando)).activar()
         assertDesaparece(regla.onNodeWithText(texto(R.string.descartar_titulo)))
         assertFalse(cerrado)
 
         regla.runOnUiThread { regla.activity.onBackPressedDispatcher.onBackPressed() }
         regla.waitForIdle()
-        esperarQueElTecladoSeAsiente()
-        regla.onNodeWithText(texto(R.string.descartar)).performClick()
+        assertAparece(regla.onNodeWithText(texto(R.string.descartar_titulo)))
+        regla.onNodeWithText(texto(R.string.descartar)).activar()
+        regla.waitForIdle()
         assertTrue(cerrado)
     }
 
@@ -253,8 +258,8 @@ class AccesibilidadTest {
     fun formulario_guardarAñadeElRecorridoTalCualComoEnIos() {
         regla.setContent { TemaTuGuiador { NuevoRecorrido(controlador = controlador, onCerrar = {}) } }
         regla.onAllNodes(hasSetTextAction())[0].performTextInput("Nueva")
-        esperarQueElTecladoSeAsiente()
-        regla.onNodeWithText(texto(R.string.anadir_recorrido)).performScrollTo().performClick()
+        regla.waitForIdle()
+        regla.onNodeWithText(texto(R.string.anadir_recorrido)).activar()
         regla.waitForIdle()
         assertEquals(listOf("Ruta A", "Ruta B", "Nueva"), controlador.recorridos.value.map { it.nombre })
     }
