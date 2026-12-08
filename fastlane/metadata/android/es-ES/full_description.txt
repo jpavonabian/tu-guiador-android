@@ -4,6 +4,7 @@ Tu guiador te ayuda a guardar y compartir indicaciones para llegar a un lugar o 
 
 <b>Qué puedes hacer</b>
 • Crear, editar y eliminar recorridos.
+• Seguir un recorrido paso a paso, avanzando y retrocediendo con dos botones.
 • Compartir un recorrido con tus contactos por cualquier aplicación. Quien lo reciba puede importarlo en la suya con solo pulsar un botón.
 • Compartir recorridos con quien use la versión de iPhone, y al revés: son compatibles.
 • Importar un recorrido desde el portapapeles.

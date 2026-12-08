@@ -73,9 +73,9 @@ for idioma in es-ES en-US; do
     resultado="$(adb_ shell am instrument -w -e class "$paquete.CapturasTest" -e capturas true \
         "$paquete.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')"
     # am instrument no devuelve error si falla un test: hay que leer el resumen.
-    grep -q "^OK (4 tests)" <<< "$resultado" || { echo "$resultado" >&2; echo "Han fallado las capturas." >&2; exit 1; }
+    grep -q "^OK (5 tests)" <<< "$resultado" || { echo "$resultado" >&2; echo "Han fallado las capturas." >&2; exit 1; }
     mkdir -p "$temporal/$idioma"
-    for nombre in 1_lista 2_detalle 3_nuevo 4_vacia; do
+    for nombre in 1_lista 2_detalle 2_paso_a_paso 3_nuevo 4_vacia; do
         adb_ exec-out run-as "$paquete" cat "files/capturas/$nombre.png" > "$temporal/$idioma/$nombre.png"
         [ -s "$temporal/$idioma/$nombre.png" ] || { echo "La captura $nombre está vacía." >&2; exit 1; }
     done
