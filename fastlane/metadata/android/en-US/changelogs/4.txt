@@ -1,0 +1,1 @@
+New "Step by step" view: follow a pathway one step at a time with the Previous and Next buttons.

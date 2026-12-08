@@ -1,0 +1,1 @@
+Nueva vista «Paso a paso»: sigue un recorrido de un paso en uno con los botones Anterior y Siguiente.
