@@ -12,12 +12,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -38,6 +43,9 @@ fun RecorridoDetalles(
     val cargado by controlador.cargado.collectAsStateWithLifecycle()
     val recorrido = recorridos.firstOrNull { it.id == id }
     val contexto = LocalContext.current
+    // El paso actual se guarda aquí para que no se pierda al cambiar de pestaña.
+    var pestana by rememberSaveable { mutableIntStateOf(0) }
+    var pasoActual by rememberSaveable { mutableIntStateOf(0) }
 
     // Si el recorrido ya no existe, se vuelve a la lista. Antes de que termine la carga
     // del archivo no se sabe, así que no se hace nada.
@@ -69,25 +77,42 @@ fun RecorridoDetalles(
                     .padding(horizontal = 16.dp)
                     .semantics { heading() },
             )
-            Text(
-                text = recorrido.descripcion,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-            recorrido.pasos.forEach { paso ->
+            PrimaryTabRow(selectedTabIndex = pestana) {
+                listOf(R.string.recorrido_completo, R.string.paso_a_paso).forEachIndexed { indice, titulo ->
+                    Tab(
+                        selected = pestana == indice,
+                        onClick = { pestana = indice },
+                        text = { Text(stringResource(titulo)) },
+                    )
+                }
+            }
+            if (pestana == 0) {
                 Text(
-                    text = paso,
+                    text = recorrido.descripcion,
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
-            }
-            Button(
-                onClick = { compartirRecorrido(contexto, controlador.obtenerJSONRecorrido(recorrido)) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-            ) {
-                Text(stringResource(R.string.compartir))
+                recorrido.pasos.forEach { paso ->
+                    Text(
+                        text = paso,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+                Button(
+                    onClick = { compartirRecorrido(contexto, controlador.obtenerJSONRecorrido(recorrido)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                ) {
+                    Text(stringResource(R.string.compartir))
+                }
+            } else {
+                RecorridoPasoAPaso(
+                    pasos = recorrido.pasos,
+                    pasoActual = pasoActual,
+                    onCambiarPaso = { pasoActual = it },
+                )
             }
         }
     }

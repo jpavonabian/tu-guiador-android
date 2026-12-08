@@ -1,6 +1,6 @@
 # Plan de migración: Tu guiador iOS → Android
 
-Origen (solo lectura): el repo `Tu-guiador`, clonado junto a este (`../Tu-guiador`) (SwiftUI, iOS 16+).
+Origen (solo lectura): el repo `Tu-guiador`, clonado junto a este (`../Tu-guiador`) (SwiftUI, iOS 17+).
 Destino: este repo. Android nativo, Kotlin, Jetpack Compose.
 
 ## Objetivo
@@ -9,13 +9,14 @@ Paridad funcional con la app iOS, para **personas ciegas que usan TalkBack** (eq
 
 ## Qué hace la app iOS (inventario)
 
-Son 7 archivos Swift, unas 400 líneas. Toda la funcionalidad:
+Son 9 archivos Swift. Toda la funcionalidad:
 
 | Función | iOS | Archivo origen |
 |---|---|---|
 | Listar recorridos (por nombre) | `List` + `NavigationLink` | `ContentView.swift` |
 | Estado vacío con "Añadir" e "Importar" | `VStack` | `ContentView.swift` |
 | Ver detalle (nombre, descripción, pasos) | `RecorridoDetalles` | `Vistas/RecorridoDetalles.swift` |
+| Seguir el recorrido paso a paso (pestaña, "Paso X de Y", Anterior/Siguiente, anuncio del paso) | `TabView` | `Vistas/RecorridoCompleto.swift`, `Vistas/RecorridoPasoAPaso.swift` |
 | Crear recorrido (nombre, descripción, pasos dinámicos) | `NuevoRecorrido` | `Vistas/NuevoRecorrido.swift` |
 | Editar recorrido (recorta espacios, descarta pasos vacíos) | `EditarRecorridoView` | `Vistas/EditarRecorrido.swift` |
 | Eliminar con confirmación | `Alert` | `ContentView.swift` |
@@ -35,6 +36,8 @@ Son 7 archivos Swift, unas 400 líneas. Toda la funcionalidad:
 | `NavigationView` / `NavigationLink` | Navigation Compose |
 | `.sheet` (crear/editar) | Pantallas de navegación a pantalla completa (ver decisiones) |
 | `Alert` | `AlertDialog` |
+| `TabView` (pestañas abajo) | `PrimaryTabRow` (pestañas arriba, como es habitual en Android) |
+| `UIAccessibility.post(.announcement)` | `liveRegion` en el texto del paso |
 | `.contextMenu` | `combinedClickable(onLongClick, onLongClickLabel)` + menú |
 | `.accessibilityAction(named:)` | `semantics { customActions = ... }` |
 | `ShareLink` | `Intent.ACTION_SEND` (`text/plain`) con `createChooser` |
@@ -84,7 +87,8 @@ app/src/main/java/es/jesuspavonabian/tuguiador/
   ui/theme/Tema.kt         Tema Material 3 (colores dinámicos, modo oscuro)
   vistas/
     ListaRecorridos.kt     Listado + estado vacío
-    RecorridoDetalles.kt
+    RecorridoDetalles.kt   Pestañas y recorrido completo
+    RecorridoPasoAPaso.kt
     NuevoRecorrido.kt      Incluye el formulario común de Nuevo y Editar
     EditarRecorrido.kt
     Importar.kt            Portapapeles y archivos (importar/exportar)
@@ -113,12 +117,13 @@ Sin Hilt/Koin, Room/DataStore, Retrofit, Coil, Firebase, analítica ni anuncios.
 ## Estado
 
 - Fases 0 a 4: hechas. `assembleDebug testDebugUnitTest lint` pasa (23 tests unitarios); lint solo avisa de que hay versiones nuevas de dependencias. La compatibilidad de compartir recorridos entre iOS y Android está comprobada con la app real.
-- Fase 5: escritos los tests de semántica (`AccesibilidadTest`, 10 tests). Hecha la auditoría manual con TalkBack real. Pasan los 10: 30 de 30 pasadas seguidas en un emulador con API 37 y 40 de 40 en un Pixel 10 con Android 17. Falta pasar el Accessibility Scanner. Se está probando con un APK de depuración entre unos testers.
+- Fase 5: escritos los tests de semántica (`AccesibilidadTest`, 14 tests). Hecha la auditoría manual con TalkBack real. Los 14 pasan en 30 de 30 pasadas seguidas en un Pixel 10 con Android 17. Falta pasar el Accessibility Scanner. Se está probando con un APK de depuración entre unos testers.
+- Paso a paso (puesta al día con iOS 1.2.0): hecho y probado con TalkBack en un Pixel 10. Va en la versión 1.3.
 - Fase 6: ver abajo. Hecho: licencia, icono, metadatos y capturas de F-Droid, repo público, versiones 1.1 y 1.2 publicadas en GitHub (etiquetas `v1.1` y `v1.2`), compilación comprobada con las herramientas de F-Droid, en local y en el pipeline del fork. El merge request en `fdroiddata` ([!60066](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/60066)) se cerró porque la app no llevaba 3 meses de mantenimiento. Falta: reenviarlo a partir del 2027-01-02.
 - Compilación: AGP 9.5.3, Kotlin 2.4.21, Gradle 9.9.3, `compileSdk` 37.2, `targetSdk` 37, `minSdk` 29. Con `targetSdk` 37 hay que repetir las pruebas manuales en el móvil.
 - Decisiones abiertas:
   - Como en iOS, un fallo al guardar no se notifica al usuario. Pendiente de una fase de corrección de errores.
-  - `versionName`: hoy `1.2` / `versionCode` 3.
+  - `versionName`: hoy `1.3` / `versionCode` 4.
 
 ## Fases
 
@@ -201,6 +206,8 @@ Equivalentes a los de VoiceOver en la app iOS, más lo que Android exige.
 6. Importar con portapapeles válido, inválido y vacío.
 7. Compartir un recorrido.
 8. Girar la pantalla y ampliar la fuente: ¿se mantiene el estado y no se corta nada?
+9. Pestañas del detalle: ¿se anuncian nombre, selección y posición?
+10. Paso a paso: al pulsar Siguiente o Anterior, ¿se anuncia el paso nuevo una vez y el foco sigue en el botón? ¿En los extremos se anuncia desactivado? ¿Y un recorrido sin pasos?
 
 ## Cadenas a traducir (origen: `en.lproj/Localizable.strings`)
 
@@ -208,6 +215,8 @@ Pasar las 19 entradas a `strings.xml` (es) y `values-en/strings.xml`. En inglés
 
 ## Diferencias deliberadas respecto a iOS
 
+- En el detalle, las pestañas van arriba, bajo el nombre del recorrido, que es común a las dos y es encabezado. La barra inferior de Android es para los destinos principales de la app.
+- "Paso X de Y" y el texto del paso son un solo elemento accesible.
 - Almacenamiento local en el dispositivo en lugar de iCloud; copia de seguridad en la nube desactivada y exportación/importación manual de archivo.
 - Compartir y portapapeles usan los mecanismos del sistema Android.
 - Botón de quitar paso con etiqueta explícita (en iOS la pone VoiceOver).
@@ -220,7 +229,6 @@ Los observo y los dejo anotados; la paridad manda salvo decisión explícita.
 - `NuevoRecorrido` no recorta espacios ni descarta pasos vacíos; `EditarRecorrido` sí.
 - `NuevoRecorrido` permite guardar con nombre vacío.
 - `guardarRecorridos` falla en silencio (solo `print`) si la escritura falla.
-- `RecorridoDetalles` declara `mostrarVistaEditarRecorrido` sin usarlo.
 - `UIPasteboard` sin portapapeles de texto cuenta como error.
 
 ## Verificación

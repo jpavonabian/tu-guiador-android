@@ -4,6 +4,7 @@ Ever forgotten which way you had to go? With Tu guiador that won't happen again.
 
 <b>What you can do</b>
 • Create, edit and delete pathways.
+• Follow a pathway step by step, moving back and forth with two buttons.
 • Share a pathway with your contacts through any app. Whoever receives it can import it into their own app with a single button.
 • Share pathways with people who use the iPhone version, and the other way around: they are compatible.
 • Import a pathway from the clipboard.

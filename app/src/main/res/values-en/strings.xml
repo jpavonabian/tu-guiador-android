@@ -41,4 +41,10 @@
     <string name="exito_exportar_mensaje">Pathways saved to the file.</string>
     <string name="error_exportar_titulo">Exporting error</string>
     <string name="error_exportar_mensaje">The file could not be saved.</string>
+    <string name="recorrido_completo">Full pathway</string>
+    <string name="paso_a_paso">Step by step</string>
+    <string name="anterior">Previous</string>
+    <string name="siguiente">Next</string>
+    <string name="paso_de_total">Step %1$d of %2$d</string>
+    <string name="recorrido_sin_pasos">This pathway has no steps.</string>
 </resources>

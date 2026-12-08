@@ -150,6 +150,16 @@ class CapturasTest {
     }
 
     @Test
+    fun pasoAPaso() {
+        val controlador = controlador(recorridosDeEjemplo())
+        mostrar { RecorridoDetalles(controlador = controlador, id = 0, onAtras = {}) }
+        // Segundo paso, con los dos botones activos.
+        regla.onNodeWithText(texto(R.string.paso_a_paso)).performClick()
+        regla.onNodeWithText(texto(R.string.siguiente)).performClick()
+        capturar("2_paso_a_paso")
+    }
+
+    @Test
     fun nuevoRecorrido() {
         val ejemplo = recorridosDeEjemplo().first()
         val controlador = controlador(emptyList())
