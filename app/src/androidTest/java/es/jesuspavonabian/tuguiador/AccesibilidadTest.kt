@@ -16,6 +16,10 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -197,6 +201,65 @@ class AccesibilidadTest {
         regla.onNodeWithText("Segundo paso").assertIsDisplayed()
         regla.onNodeWithText(texto(R.string.atras)).assertAreaTactilDeAlMenos48dp()
         regla.onNodeWithText(texto(R.string.compartir)).assertAreaTactilDeAlMenos48dp()
+    }
+
+    private fun mostrarPasoAPaso(id: Int) {
+        regla.setContent {
+            TemaTuGuiador { RecorridoDetalles(controlador = controlador, id = id, onAtras = {}) }
+        }
+        regla.onNodeWithText(texto(R.string.paso_a_paso)).activar()
+        regla.waitForIdle()
+    }
+
+    // Posición y texto del paso forman un único nodo.
+    private fun nodoDelPaso(numero: Int, paso: String) =
+        regla.onNodeWithText(contexto.getString(R.string.paso_de_total, numero, 2) + "\n" + paso)
+
+    @Test
+    fun detalle_lasPestanasIndicanCualEstaSeleccionada() {
+        regla.setContent {
+            TemaTuGuiador { RecorridoDetalles(controlador = controlador, id = 0, onAtras = {}) }
+        }
+        val completo = regla.onNodeWithText(texto(R.string.recorrido_completo))
+        val pasoAPaso = regla.onNodeWithText(texto(R.string.paso_a_paso))
+        completo.assertIsSelected().assertAreaTactilDeAlMenos48dp()
+        pasoAPaso.assertIsNotSelected().assertAreaTactilDeAlMenos48dp()
+        pasoAPaso.activar()
+        pasoAPaso.assertIsSelected()
+        completo.assertIsNotSelected()
+    }
+
+    @Test
+    fun pasoAPaso_elPasoEsRegionActivaYLosBotonesSeDesactivanEnLosExtremos() {
+        mostrarPasoAPaso(0)
+        val anterior = regla.onNodeWithText(texto(R.string.anterior))
+        val siguiente = regla.onNodeWithText(texto(R.string.siguiente))
+        assertAparece(nodoDelPaso(1, "Primer paso"))
+        nodoDelPaso(1, "Primer paso").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
+        anterior.assertIsNotEnabled().assertAreaTactilDeAlMenos48dp()
+        siguiente.assertIsEnabled().assertAreaTactilDeAlMenos48dp()
+
+        siguiente.activar()
+        assertAparece(nodoDelPaso(2, "Segundo paso"))
+        anterior.assertIsEnabled()
+        siguiente.assertIsNotEnabled()
+    }
+
+    @Test
+    fun pasoAPaso_seConservaElPasoAlCambiarDePestana() {
+        mostrarPasoAPaso(0)
+        regla.onNodeWithText(texto(R.string.siguiente)).activar()
+        regla.onNodeWithText(texto(R.string.recorrido_completo)).activar()
+        regla.onNodeWithText(texto(R.string.paso_a_paso)).activar()
+        assertAparece(nodoDelPaso(2, "Segundo paso"))
+    }
+
+    @Test
+    fun pasoAPaso_sinPasosLoIndicaYNoHayBotones() {
+        mostrarPasoAPaso(1)
+        assertAparece(regla.onNodeWithText(texto(R.string.recorrido_sin_pasos)))
+        regla.onNodeWithText(texto(R.string.siguiente)).assertDoesNotExist()
+        regla.onNodeWithText(texto(R.string.anterior)).assertDoesNotExist()
     }
 
     @Test

@@ -41,4 +41,10 @@
     <string name="exito_exportar_mensaje">Los recorridos se han guardado en el archivo.</string>
     <string name="error_exportar_titulo">Error al exportar</string>
     <string name="error_exportar_mensaje">No se ha podido guardar el archivo.</string>
+    <string name="recorrido_completo">Recorrido completo</string>
+    <string name="paso_a_paso">Paso a paso</string>
+    <string name="anterior">Anterior</string>
+    <string name="siguiente">Siguiente</string>
+    <string name="paso_de_total">Paso %1$d de %2$d</string>
+    <string name="recorrido_sin_pasos">Este recorrido no tiene pasos.</string>
 </resources>
